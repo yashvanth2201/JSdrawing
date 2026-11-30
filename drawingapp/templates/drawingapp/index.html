@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JS Drawing Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #263b65;
+        }
+
+        .toolbar {
+            margin: 20px;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            font-size: 16px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        canvas {
+            background: white;
+            border: 2px solid black;
+            cursor: crosshair;
+            width: 90%;
+            max-width: 900px;
+            height: auto;
+            touch-action: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>JavaScript Drawing Application</h1>
+
+    <div class="toolbar">
+
+        <label>Select Shape:</label>
+
+        <select id="shape">
+            <option value="line">Line</option>
+            <option value="rectangle">Rectangle</option>
+            <option value="circle">Circle</option>
+        </select>
+
+        <button onclick="clearCanvas()">Clear Canvas</button>
+
+    </div>
+
+    <canvas id="drawingCanvas"
+            width="900"
+            height="500">
+    </canvas>
+
+    <script>
+
+        const canvas = document.getElementById("drawingCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let startX, startY;
+        let endX, endY;
+        let drawing = false;
+
+        let selectedShape = "line";
+        let shapes = [];
+
+        document.getElementById("shape").addEventListener(
+            "change", function() {
+                selectedShape = this.value;
+            }
+        );
+
+        function getPosition(event) {
+
+            const rect = canvas.getBoundingClientRect();
+
+            return {
+                x: (event.clientX - rect.left) *
+                   canvas.width / rect.width,
+
+                y: (event.clientY - rect.top) *
+                   canvas.height / rect.height
+            };
+        }
+
+        canvas.addEventListener("pointerdown", function(event) {
+
+            drawing = true;
+
+            const pos = getPosition(event);
+
+            startX = pos.x;
+            startY = pos.y;
+
+            canvas.setPointerCapture(event.pointerId);
+
+        });
+
+        canvas.addEventListener("pointermove", function(event) {
+
+            if (!drawing) return;
+
+            const pos = getPosition(event);
+
+            endX = pos.x;
+            endY = pos.y;
+
+            redraw();
+
+            drawShape(
+                selectedShape,
+                startX,
+                startY,
+                endX,
+                endY
+            );
+
+        });
+
+        canvas.addEventListener("pointerup", function(event) {
+
+            if (!drawing) return;
+
+            drawing = false;
+
+            const pos = getPosition(event);
+
+            endX = pos.x;
+            endY = pos.y;
+
+            shapes.push({
+                shape: selectedShape,
+                x1: startX,
+                y1: startY,
+                x2: endX,
+                y2: endY
+            });
+
+            redraw();
+
+        });
+
+        function drawShape(shape, x1, y1, x2, y2) {
+
+            ctx.strokeStyle = "blue";
+            ctx.lineWidth = 3;
+
+            if (shape === "line") {
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+            }
+
+            else if (shape === "rectangle") {
+
+                ctx.strokeRect(
+                    x1,
+                    y1,
+                    x2 - x1,
+                    y2 - y1
+                );
+
+            }
+
+            else if (shape === "circle") {
+
+                let radius = Math.sqrt(
+                    Math.pow(x2 - x1, 2) +
+                    Math.pow(y2 - y1, 2)
+                );
+
+                ctx.beginPath();
+                ctx.arc(x1, y1, radius, 0, 2 * Math.PI);
+                ctx.stroke();
+
+            }
+
+        }
+
+        function redraw() {
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            shapes.forEach(function(item) {
+
+                drawShape(
+                    item.shape,
+                    item.x1,
+                    item.y1,
+                    item.x2,
+                    item.y2
+                );
+
+            });
+
+        }
+
+        function clearCanvas() {
+
+            shapes = [];
+
+            ctx.clearRect(
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+        }
+
+    </script>
+
+</body>
+</html>
